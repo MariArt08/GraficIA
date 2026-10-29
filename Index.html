@@ -1,0 +1,476 @@
+<title>GraficIA</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: barra de carga arriba, franja de indicadores, rejilla de 2 columnas de gráficos, tabla resumen al final */
+/* Paleta única celeste y blanco (se ve igual en tema claro y oscuro) */
+:root{
+  --bg:#f4f9fe; --surface:#ffffff; --ink:#1f3a52; --muted:#5b768b; --line:#d7e9f6;
+  --accent:#86c1ec; --accent-text:#3a7db4; --accent-soft:#e6f3fc;
+  --copia:#b9e0f8; --copia-text:#4a95cc; --aprende:#3f7db5; --otro:#cbd7e1; --c5:#9fd6d9; --c6:#b5c4f0;
+  --f-display:"Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+  --f-body:"IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --f-mono:"IBM Plex Mono", ui-monospace, Consolas, monospace;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:15px;line-height:1.5}
+.wrap{max-width:1180px;margin:0 auto;padding-block:20px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:20px}
+header{border-bottom:3px solid var(--accent);padding-bottom:16px;display:flex;flex-wrap:wrap;gap:16px;align-items:flex-end;justify-content:space-between}
+h1{font-family:var(--f-display);font-weight:800;font-size:clamp(28px,5vw,40px);margin:0;letter-spacing:-.02em;line-height:1}
+h1{color:var(--aprende)}
+h1 span{color:var(--accent-text)}
+.sub{margin:6px 0 0;color:var(--muted);max-width:62ch}
+h2{font-family:var(--f-display);font-weight:600;font-size:18px;margin:0;text-wrap:balance;color:var(--aprende)}
+.btn{font:500 14px var(--f-body);border:1px solid var(--line);background:var(--surface);color:var(--ink);padding:9px 14px;border-radius:8px;cursor:pointer}
+.btn:hover{border-color:var(--accent)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--ink)}
+.btn:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid var(--accent-text);outline-offset:2px}
+.loader{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.drop{border:1.5px dashed var(--line);border-radius:10px;padding:14px 16px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;background:var(--surface)}
+.drop.over{border-color:var(--accent);background:var(--accent-soft)}
+.status{font-size:14px;color:var(--muted)}
+.status b{color:var(--ink)}
+.flag{display:inline-block;font:500 11px var(--f-mono);letter-spacing:.06em;text-transform:uppercase;padding:3px 8px;border-radius:99px;background:var(--accent-soft);color:var(--accent-text);margin-right:6px}
+.flag.demo{background:var(--aprende);color:var(--surface)}
+details.map{background:var(--surface);border:1px solid var(--line);border-radius:10px}
+details.map summary{cursor:pointer;padding:12px 16px;font-weight:600}
+.mapgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;padding:4px 16px 16px}
+.mapgrid label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--muted);min-width:0}
+select{font:14px var(--f-body);padding:7px 8px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);width:100%;min-width:0}
+.scales{grid-column:1/-1;display:flex;flex-direction:column;gap:6px;font-size:13px}
+.scales .list{display:flex;flex-wrap:wrap;gap:6px 14px}
+.scales label{flex-direction:row;align-items:center;gap:6px;color:var(--ink)}
+.note{grid-column:1/-1;font-size:12.5px;color:var(--muted);margin:0}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.kpi{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.kpi .l{font-size:11px;letter-spacing:.07em;text-transform:uppercase;color:var(--muted)}
+.kpi .v{font:500 26px var(--f-mono);font-variant-numeric:tabular-nums}
+.kpi.c .v{color:var(--copia-text)} .kpi.a .v{color:var(--aprende)}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.card.wide{grid-column:1/-1}
+.card-h{display:flex;gap:10px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap}
+.card-h .k{font:500 11px var(--f-mono);letter-spacing:.08em;color:var(--accent-text);text-transform:uppercase}
+.card-h p{margin:2px 0 0;font-size:13px;color:var(--muted)}
+.tools{display:flex;gap:6px;flex-wrap:wrap}
+.tools .btn{padding:6px 10px;font-size:13px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{font:500 13px var(--f-body);border:0;background:transparent;color:var(--muted);padding:6px 10px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--accent-soft);color:var(--accent-text)}
+.cv{position:relative;height:300px}
+.empty{color:var(--muted);font-size:13px;padding:24px 0;text-align:center}
+.tablebox{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:13.5px}
+th,td{padding:7px 10px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+th{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:600}
+td.n{font-family:var(--f-mono);font-variant-numeric:tabular-nums;text-align:right}
+th.n{text-align:right}
+tr.grp td{font-weight:600;background:var(--bg);white-space:normal}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:9px 14px;border-radius:8px;font-size:14px}
+@media (max-width:760px){.grid{grid-template-columns:minmax(0,1fr)}.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.cv{height:260px}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+
+<div class="wrap">
+  <header>
+    <div>
+      <h1>Grafic<span>IA</span></h1>
+      <p class="sub" id="sub">Analiza el uso de IA en el aprendizaje de programación. Cargue el archivo exportado del cuestionario (CSV o Excel) y la herramienta calcula los gráficos y la tabla resumen en su navegador.</p>
+    </div>
+  </header>
+
+  <div class="drop" id="drop">
+    <div class="status" id="status"></div>
+    <div class="loader">
+      <input type="file" id="file" accept=".csv,.xlsx,.xls,text/csv" hidden>
+      <button class="btn primary" id="pick">Cargar archivo</button>
+      <button class="btn" id="demo">Ver datos de ejemplo</button>
+    </div>
+  </div>
+
+  <details class="map" id="mapbox">
+    <summary>Columnas del cuestionario</summary>
+    <div class="mapgrid" id="mapgrid"></div>
+  </details>
+
+  <section class="kpis" id="kpis"></section>
+
+  <section class="grid">
+    <article class="card">
+      <div class="card-h"><div><div class="k">Gráfico 1 · Barras</div><h2 id="t1">Tipos de uso de la IA</h2><p>Cantidad de estudiantes por respuesta.</p></div>
+        <div class="tools"><button class="btn" data-dl="c1">Descargar imagen</button></div></div>
+      <div class="cv"><canvas id="c1"></canvas></div>
+    </article>
+
+    <article class="card">
+      <div class="card-h"><div><div class="k">Gráfico 2 · Barras horizontales</div><h2 id="t2">Frecuencia de uso</h2><p>Cantidad de estudiantes por respuesta.</p></div>
+        <div class="tools">
+          <div class="seg" role="group" aria-label="Variable"><button id="s2f" aria-pressed="true">Frecuencia</button><button id="s2h" aria-pressed="false">Herramienta</button></div>
+          <button class="btn" data-dl="c2">Descargar imagen</button></div></div>
+      <div class="cv"><canvas id="c2"></canvas></div>
+    </article>
+
+    <article class="card">
+      <div class="card-h"><div><div class="k">Gráfico 3 · Araña</div><h2 id="t3">Perfil: quienes copian vs. quienes aprenden</h2><p>Variables numéricas de cada grupo como % de su máximo. El valor real aparece al pasar el cursor.</p></div>
+        <div class="tools"><button class="btn" data-dl="c3">Descargar imagen</button></div></div>
+      <div class="cv"><canvas id="c3"></canvas></div>
+    </article>
+
+    <article class="card">
+      <div class="card-h"><div><div class="k">Gráfico 4 · Circular</div><h2 id="t4">Copia vs. aprende</h2><p id="p4">Según el tipo de uso declarado.</p></div>
+        <div class="tools"><button class="btn" data-dl="c4">Descargar imagen</button></div></div>
+      <div class="cv"><canvas id="c4"></canvas></div>
+    </article>
+
+    <article class="card wide">
+      <div class="card-h"><div><div class="k">Gráfico 5 · Lineal</div><h2 id="t5">Horas semanales de programación vs. notas</h2><p>Nota promedio (punto medio de cada rango) según las horas.</p></div>
+        <div class="tools"><button class="btn" data-dl="c5">Descargar imagen</button></div></div>
+      <div class="cv"><canvas id="c5"></canvas></div>
+    </article>
+
+    <article class="card wide">
+      <div class="card-h"><div><div class="k">Tabla resumen</div><h2>Estadística descriptiva</h2><p>Escala y valores numéricos: medidas de tendencia y dispersión (desviación estándar muestral, n − 1). Opción múltiple: frecuencias y porcentajes.</p></div>
+        <div class="tools"><button class="btn" id="dlcsv">Descargar tabla (CSV)</button></div></div>
+      <div class="tablebox" id="table"></div>
+    </article>
+  </section>
+</div>
+<div class="toast" id="toast" hidden></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script>
+(function(){
+const $=s=>document.querySelector(s);
+const state={cols:[],rows:[],source:"",demo:false,map:{},scales:[],hbar:"freq"};
+const charts={};
+
+/* ---------- Datos de ejemplo (generados, NO son resultados reales) ---------- */
+function rng(seed){return function(){seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function makeDemo(){
+  const r=rng(624);const pick=a=>a[Math.floor(r()*a.length)];
+  const cols=["Edad (años cumplidos)","Género","Año de carrera","Cuatrimestre","¿Usa IA para programar?","Frecuencia de uso de IA","Tipo de uso de IA","Herramienta de IA que usa","Percepción de ayuda de la IA (1-10)","Percepción de dependencia de la IA (1-10)","Promedio en cursos de programación","Horas semanales de programación","Preferencia de dispositivo para el software"];
+  const notas=["60-69","70-79","80-89","90-100"];
+  const rows=[];
+  for(let i=1;i<=30;i++){
+    const base=[String(18+Math.floor(r()*6)),pick(["Masculino","Masculino","Femenino","Femenino","Otro"]),"Segundo año","Tercer cuatrimestre"];
+    const dev=pick(["Computadora","Computadora","Celular"]);
+    if(i%14===0){rows.push(base.concat(["No","Nunca","","","","",notas[1+Math.floor(r()*2)],String(6+Math.floor(r()*10)),dev]));continue}
+    const uso=pick(["Copiar código","Copiar código","Entender conceptos","Entender conceptos","Depurar errores","Generar documentación","Otro"]);
+    const copia=uso==="Copiar código";
+    const h=Math.max(2,Math.round((copia?7:12)+r()*10-5));
+    const n=Math.min(3,Math.max(0,Math.round(h/7+r()*1.2-(copia?0.6:0))));
+    const sc=b=>String(Math.min(10,Math.max(1,Math.round(b+r()*3-1.5))));
+    rows.push(base.concat(["Sí",pick(copia?["Diario","Diario","Semanal"]:["Diario","Semanal","Semanal","Mensual"]),uso,pick(["ChatGPT","ChatGPT","Copilot","Gemini","Otra"]),sc(copia?6:8),sc(copia?8:5),notas[n],String(h),dev]));
+  }
+  return {cols,rows};
+}
+
+/* ---------- Utilidades ---------- */
+const norm=s=>String(s??"").normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase().trim();
+function midpoint(v){
+  const s=norm(v);if(!s)return null;
+  const nums=(s.match(/\d+(?:[.,]\d+)?/g)||[]).map(x=>parseFloat(x.replace(",",".")));
+  if(!nums.length)return null;
+  if(nums.length>=2)return (nums[0]+nums[1])/2;
+  if(/menos|menor|<|hasta/.test(s))return nums[0]/2;
+  return nums[0];
+}
+function splitMulti(v){return String(v??"").split(";").map(x=>x.trim()).filter(Boolean)}
+const G={ia:true,a:"",b:"",la:"Copian",lb:"Aprenden",lo:"Otro uso"};
+function setGroups(){
+  const i=state.map.principal;G.ia=true;G.la="Copian";G.lb="Aprenden";G.lo="Otro uso";
+  if(i<0)return;
+  if(state.rows.some(r=>/copiar|entender|depurar/.test(norm(r[i]))))return;
+  const c=new Map();state.rows.forEach(r=>{const v=String(r[i]??"").trim();if(v)c.set(v,(c.get(v)||0)+1)});
+  const top=[...c.entries()].sort((x,y)=>y[1]-x[1]);
+  G.ia=false;G.a=top[0]?top[0][0]:"";G.b=top[1]?top[1][0]:"";G.la=G.a;G.lb=G.b;G.lo="Otros";
+}
+function group(v){const s=norm(v);if(!s)return null;
+  if(G.ia){if(s.includes("copiar"))return "copia";if(s.includes("entender")||s.includes("depurar"))return "aprende";return "otro"}
+  const t=String(v).trim();return t===G.a?"copia":t===G.b?"aprende":"otro"}
+function stats(arr){
+  const a=arr.filter(x=>x!=null&&!isNaN(x)).sort((x,y)=>x-y);const n=a.length;if(!n)return null;
+  const mean=a.reduce((s,x)=>s+x,0)/n;
+  const med=n%2?a[(n-1)/2]:(a[n/2-1]+a[n/2])/2;
+  const f={};a.forEach(x=>f[x]=(f[x]||0)+1);const mx=Math.max(...Object.values(f));
+  const modes=Object.keys(f).filter(k=>f[k]===mx).map(Number);
+  const sd=n>1?Math.sqrt(a.reduce((s,x)=>s+(x-mean)**2,0)/(n-1)):0;
+  return {n,mean,med,mode:mx===1&&n>1?"—":modes.slice(0,3).map(fmt).join(", ")+(modes.length>3?"…":""),min:a[0],max:a[n-1],range:a[n-1]-a[0],sd};
+}
+const fmt=x=>Number.isInteger(x)?String(x):x.toFixed(2);
+const pct=(a,b)=>b?(a*100/b):0;
+function counts(idx,multi){
+  const c=new Map();let resp=0;
+  state.rows.forEach(r=>{const v=r[idx];const items=multi?splitMulti(v):(String(v??"").trim()?[String(v).trim()]:[]);if(items.length)resp++;items.forEach(k=>c.set(k,(c.get(k)||0)+1))});
+  let entries=[...c.entries()].sort((a,b)=>b[1]-a[1]);
+  const ORD=["diari","varias veces","semanal","mensual","rara","nunca"],rk=k=>ORD.findIndex(o=>norm(k).includes(o));
+  if(!multi&&entries.length>1){
+    if(entries.every(e=>rk(e[0])>=0))entries.sort((a,b)=>rk(a[0])-rk(b[0]));
+    else if(entries.every(e=>midpoint(e[0])!=null))entries.sort((a,b)=>midpoint(a[0])-midpoint(b[0]));
+  }
+  return {entries,resp};
+}
+function css(n){return getComputedStyle(document.documentElement).getPropertyValue(n).trim()}
+function shortLabel(s,max){s=String(s).replace(/\(\s*1\s*-\s*5\s*\)/,"").replace(/[¿?]/g,"").trim();return s.length>max?s.slice(0,max-1)+"…":s}
+function toast(msg){const t=$("#toast");t.textContent=msg;t.hidden=false;clearTimeout(t._h);t._h=setTimeout(()=>t.hidden=true,2600)}
+
+/* ---------- Detección de columnas ---------- */
+const RULES={
+  usa:{label:"¿Usa IA para programar?",gen:"Pregunta Sí / No (indicador, opcional)",re:/(usa|utiliza) (la )?(ia|inteligencia)/},
+  principal:{label:"Tipo de uso (gráficos 3 y 4)",gen:"Variable para comparar grupos (gráficos 3 y 4)",re:/principal|tipo de uso/},
+  tipos:{label:"Tipos de uso (gráfico 1)",gen:"Variable del gráfico de barras (gráfico 1)",re:/(tareas|marque todas|seleccione todas|actividades)/},
+  freq:{label:"Frecuencia de uso (gráfico 2)",gen:"Primera variable de barras horizontales (gráfico 2)",re:/frecuencia|cada cuanto|que tan seguido/},
+  herr:{label:"Herramienta de IA (gráfico 2)",gen:"Segunda variable de barras horizontales (gráfico 2)",re:/herramienta|cual ia|que ia/},
+  horas:{label:"Horas semanales (gráfico 5)",gen:"Variable numérica, eje horizontal (gráfico 5)",re:/horas/},
+  notas:{label:"Rango de notas (gráfico 5)",gen:"Rango o número a promediar, eje vertical (gráfico 5)",re:/nota|calificacion|promedio/}
+};
+const META=/^id$|marca temporal|hora de|correo|nombre|edad/;
+function isNumCol(i){let k=0;for(const r of state.rows){const v=String(r[i]??"").trim();if(!v)continue;if(!/^\d+(?:[.,]\d+)?$/.test(v))return false;k++}return k>0}
+function isScale(i){
+  const c=norm(state.cols[i]);
+  if(i===state.map.horas||i===state.map.notas||META.test(c))return false;
+  let k=0;for(const r of state.rows){const v=String(r[i]??"").trim();if(!v)continue;if(!/^([1-9]|10)$/.test(v))return false;k++}return k>0;
+}
+function scaleMax(i){const c=norm(state.cols[i]);if(/1\s*(-|a)\s*10/.test(c))return 10;if(/1\s*(-|a)\s*5\b/.test(c))return 5;return state.rows.some(r=>+r[i]>5)?10:5}
+function autoMap(){
+  const used=new Set();const m={};
+  for(const key of Object.keys(RULES)){
+    const i=state.cols.findIndex((c,j)=>!used.has(j)&&RULES[key].re.test(norm(c)));
+    m[key]=i;if(i>=0)used.add(i);
+  }
+  const catCols=state.cols.map((_,i)=>i).filter(i=>!used.has(i)&&!META.test(norm(state.cols[i]))&&!isNumCol(i)&&(()=>{const d=new Set(state.rows.map(r=>String(r[i]??"").trim()).filter(Boolean));return d.size>1&&d.size<=12})()).sort((x,y)=>new Set(state.rows.map(r=>r[y])).size-new Set(state.rows.map(r=>r[x])).size);
+  ["principal","freq","herr"].forEach(k=>{if(m[k]<0&&catCols.length){m[k]=catCols.shift();used.add(m[k])}});
+  if(m.horas<0){const h=state.cols.findIndex((c,i)=>!used.has(i)&&isNumCol(i)&&!META.test(norm(c))&&state.rows.some(r=>+r[i]>10));if(h>=0){m.horas=h;used.add(h)}}
+  const iaData=m.principal>=0&&state.rows.some(r=>/copiar|entender|depurar/.test(norm(r[m.principal])));
+  if(m.tipos<0&&!iaData&&catCols.length)m.tipos=catCols.shift();
+  if(m.tipos<0&&m.principal>=0)m.tipos=m.principal;
+  state.map=m;
+  state.scales=state.cols.map((_,i)=>i).filter(i=>isScale(i));
+}
+function buildMapUI(){
+  const g=$("#mapgrid");g.innerHTML="";
+  const opts=['<option value="-1">— Ninguna —</option>'].concat(state.cols.map((c,i)=>`<option value="${i}">${esc(shortLabel(c,70))}</option>`)).join("");
+  for(const [key,r] of Object.entries(RULES)){
+    const l=document.createElement("label");l.innerHTML=`<span id="lbl-${key}">${r.label}</span><select id="map-${key}">${opts}</select>`;
+    g.appendChild(l);const s=l.querySelector("select");s.value=String(state.map[key]);
+    s.addEventListener("change",()=>{state.map[key]=+s.value;render()});
+  }
+  const sc=document.createElement("div");sc.className="scales";
+  sc.innerHTML=`<div>Preguntas de escala (gráfico 3 y tabla)</div><div class="list">${state.cols.map((c,i)=>isScale(i)?`<label><input type="checkbox" id="sc-${i}" value="${i}" ${state.scales.includes(i)?"checked":""}>${esc(shortLabel(c,48))} <span class="status">(1–${scaleMax(i)})</span></label>`:"").join("")||'<span class="status">No se encontraron columnas con valores de 1 a 10.</span>'}</div>`;
+  g.appendChild(sc);
+  sc.querySelectorAll("input").forEach(cb=>cb.addEventListener("change",()=>{state.scales=[...sc.querySelectorAll("input:checked")].map(x=>+x.value);render()}));
+  const n=document.createElement("p");n.className="note";n.id="mapnote";
+  n.textContent="Criterio de grupos: «copia» = tipo de uso «Copiar código»; «aprende» = «Entender conceptos» o «Depurar errores»; el resto queda como «otro». Los rangos de notas se convierten a su punto medio (ej. «70-79» = 74,5). Si las horas son números con muchos valores distintos, el gráfico lineal las agrupa en intervalos. Si el archivo es de otro tema, el gráfico araña y el circular comparan las dos respuestas más frecuentes de la columna elegida.";
+  g.appendChild(n);
+}
+function esc(s){return String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))}
+
+/* ---------- Carga ---------- */
+let load=function(cols,rows,source,demo){
+  state.cols=cols.map(c=>String(c).trim());
+  state.rows=rows.filter(r=>r.some(v=>String(v??"").trim()!==""));
+  state.source=source;state.demo=demo;
+  autoMap();buildMapUI();render();
+}
+function readFile(f){
+  const isX=/\.xlsx?$/i.test(f.name);const fr=new FileReader();
+  fr.onload=()=>{try{
+    const wb=isX?XLSX.read(fr.result,{type:"array"}):XLSX.read(fr.result,{type:"string"});
+    const data=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,raw:false,defval:""});
+    if(data.length<2)throw new Error("vacío");
+    load(data[0],data.slice(1),f.name,false);toast("Archivo cargado: "+(data.length-1)+" respuestas");
+  }catch(e){toast("No se pudo leer el archivo. Revise que sea CSV o Excel con encabezados en la primera fila.")}};
+  isX?fr.readAsArrayBuffer(f):fr.readAsText(f,"utf-8");
+}
+$("#pick").onclick=()=>$("#file").click();
+$("#file").onchange=e=>{if(e.target.files[0])readFile(e.target.files[0]);e.target.value=""};
+$("#demo").onclick=()=>{const d=makeDemo();load(d.cols,d.rows,"datos de ejemplo",true)};
+const drop=$("#drop");
+["dragenter","dragover"].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.add("over")}));
+["dragleave","drop"].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.remove("over")}));
+drop.addEventListener("drop",e=>{const f=e.dataTransfer.files[0];if(f)readFile(f)});
+$("#s2f").onclick=()=>{state.hbar="freq";render()};
+$("#s2h").onclick=()=>{state.hbar="herr";render()};
+
+/* ---------- Gráficos ---------- */
+function baseOpts(extra){
+  const ink=css("--ink"),muted=css("--muted"),line=css("--line");
+  Chart.defaults.font.family=css("--f-body");Chart.defaults.color=muted;
+  return Object.assign({responsive:true,maintainAspectRatio:false,animation:matchMedia("(prefers-reduced-motion: reduce)").matches?false:{duration:300},
+    plugins:{legend:{display:false,labels:{color:ink}},tooltip:{}},
+    scales:{x:{grid:{color:line},ticks:{color:muted}},y:{grid:{color:line},ticks:{color:muted},beginAtZero:true}}},extra||{});
+}
+function draw(id,cfg){if(charts[id])charts[id].destroy();charts[id]=new Chart(document.getElementById(id),cfg)}
+function emptyChart(id,msg){if(charts[id]){charts[id].destroy();delete charts[id]}const c=document.getElementById(id);const p=c.parentElement;let e=p.querySelector(".empty");if(!e){e=document.createElement("div");e.className="empty";p.appendChild(e)}e.textContent=msg;c.hidden=true}
+function showCanvas(id){const c=document.getElementById(id);c.hidden=false;const e=c.parentElement.querySelector(".empty");if(e)e.remove()}
+function intTicks(o,axis){o.scales[axis].ticks.precision=0;return o}
+
+function render(){
+  const m=state.map,n=state.rows.length,acc=css("--accent");
+  $("#status").innerHTML=state.demo
+    ?`Vista previa con datos de muestra. Cargue su archivo para ver sus resultados.`
+    :`<span class="flag">Datos</span><b>${esc(state.source)}</b> · ${n} respuestas`;
+
+  // Indicadores
+  setGroups();
+  for(const [k,r] of Object.entries(RULES)){const el=document.getElementById("lbl-"+k);if(el)el.textContent=G.ia?r.label:r.gen}
+  const note=$("#mapnote");if(note)note.textContent=(G.ia
+    ?"Criterio de grupos: «copia» = tipo de uso «Copiar código»; «aprende» = «Entender conceptos» o «Depurar errores»; el resto queda como «otro». "
+    :`Grupos comparados: las dos respuestas más frecuentes de la variable elegida (${G.la||"—"} y ${G.lb||"—"}); el resto queda como «Otros». `)
+    +"Los rangos se convierten a su punto medio (ej. «70-79» = 74,5). Si la variable numérica tiene muchos valores distintos, el gráfico lineal la agrupa en intervalos.";
+  $("#sub").textContent=G.ia?"Analiza el uso de IA en el aprendizaje de programación. Cargue el archivo exportado del cuestionario (CSV o Excel) y la herramienta calcula los gráficos y la tabla resumen en su navegador."
+    :"Archivo de otro tema: los gráficos y la tabla se adaptan a las columnas cargadas. Revise abajo qué columna alimenta cada gráfico.";
+  $("#s2f").textContent=G.ia?"Frecuencia":shortLabel(state.cols[m.freq]??"Variable 1",18);
+  $("#s2h").textContent=G.ia?"Herramienta":shortLabel(state.cols[m.herr]??"Variable 2",18);
+  const cn=i=>i>=0?shortLabel(state.cols[i],60):"";
+  $("#t1").textContent=G.ia?"Tipos de uso de la IA":cn(m.tipos)||"Gráfico de barras";
+  $("#t3").textContent=G.ia?"Perfil: quienes copian vs. quienes aprenden":`Perfil: ${G.la||"—"} vs. ${G.lb||"—"}`;
+  $("#t4").textContent=G.ia?"Copia vs. aprende":cn(m.principal)||"Gráfico circular";
+  $("#p4").textContent=G.ia?"Según el tipo de uso declarado.":"Porcentaje de cada respuesta.";
+  $("#t5").textContent=G.ia?"Horas semanales de programación vs. notas":`${cn(m.horas)||"Horas"} vs. ${cn(m.notas)||"notas"}`;
+  const g={copia:0,aprende:0,otro:0};if(m.principal>=0)state.rows.forEach(r=>{const k=group(r[m.principal]);if(k)g[k]++});
+  const tg=g.copia+g.aprende+g.otro;
+  let usaTxt="—";if(m.usa>=0){const v=state.rows.map(r=>norm(r[m.usa])).filter(Boolean);if(v.length)usaTxt=pct(v.filter(x=>x.startsWith("s")).length,v.length).toFixed(1)+"%"}
+  $("#kpis").innerHTML=`<div class="kpi"><div class="l">Respuestas</div><div class="v">${n}</div></div>
+    ${m.usa>=0||G.ia?`<div class="kpi"><div class="l">${G.ia?"Usan IA":esc(shortLabel(state.cols[m.usa]??"",18))+" (% Sí)"}</div><div class="v">${usaTxt}</div></div>`:`<div class="kpi"><div class="l">Preguntas</div><div class="v">${state.cols.filter(c=>!META.test(norm(c))).length}</div></div>`}
+    <div class="kpi c"><div class="l">${esc(shortLabel(G.la,22))}</div><div class="v">${tg?pct(g.copia,tg).toFixed(1)+"%":"—"}</div></div>
+    <div class="kpi a"><div class="l">${esc(shortLabel(G.lb,22))}</div><div class="v">${tg?pct(g.aprende,tg).toFixed(1)+"%":"—"}</div></div>`;
+
+  // 1 Barras
+  if(m.tipos>=0){showCanvas("c1");const {entries}=counts(m.tipos,true);
+    draw("c1",{type:"bar",data:{labels:entries.map(e=>shortLabel(e[0],22)),datasets:[{label:"Estudiantes",data:entries.map(e=>e[1]),backgroundColor:acc,borderRadius:4,maxBarThickness:46}]},
+      options:intTicks(baseOpts(),"y")});
+  }else emptyChart("c1","Elija la columna de tipos de uso.");
+
+  // 2 Barras horizontales
+  $("#s2f").setAttribute("aria-pressed",state.hbar==="freq");$("#s2h").setAttribute("aria-pressed",state.hbar==="herr");
+  $("#t2").textContent=G.ia?(state.hbar==="freq"?"Frecuencia de uso":"Herramienta de IA más usada"):shortLabel(state.cols[state.hbar==="freq"?m.freq:m.herr]??"Barras horizontales",60);
+  const i2=state.hbar==="freq"?m.freq:m.herr;
+  if(i2>=0){showCanvas("c2");const {entries}=counts(i2,false);const o=baseOpts({indexAxis:"y"});o.scales.x.beginAtZero=true;o.scales.x.ticks.precision=0;o.scales.y.grid.display=false;
+    draw("c2",{type:"bar",data:{labels:entries.map(e=>shortLabel(e[0],26)),datasets:[{label:"Estudiantes",data:entries.map(e=>e[1]),backgroundColor:acc,borderRadius:4,maxBarThickness:34}]},options:o});
+  }else emptyChart("c2","Elija la columna correspondiente.");
+
+  // 3 Radar
+  // Ejes: cada escala, nota, horas y uso diario, todos como % de su máximo (el valor real va en el tooltip)
+  const axes=[];
+  const mean=(k,f)=>{const v=state.rows.filter(r=>group(r[m.principal])===k).map(f).filter(x=>x!=null&&!isNaN(x));return v.length?v.reduce((s,x)=>s+x,0)/v.length:null};
+  if(m.principal>=0){
+    state.scales.forEach(i=>{const mx=scaleMax(i);axes.push({label:shortLabel(state.cols[i],24),f:r=>parseFloat(r[i]),pct:v=>v/mx*100,real:v=>`${v.toFixed(2)} de ${mx}`})});
+    if(m.notas>=0)axes.push({label:G.ia?"Nota promedio":shortLabel(state.cols[m.notas],24),f:r=>midpoint(r[m.notas]),pct:v=>v,real:v=>`nota ${v.toFixed(1)}`});
+    if(m.horas>=0){const mxh=Math.max(...state.rows.map(r=>midpoint(r[m.horas])).filter(x=>x!=null),1);axes.push({label:G.ia?"Horas semanales":shortLabel(state.cols[m.horas],24),f:r=>midpoint(r[m.horas]),pct:v=>v/mxh*100,real:v=>`${v.toFixed(1)} (máx. muestra ${fmt(mxh)})`})}
+    if(m.freq>=0&&state.rows.some(r=>norm(r[m.freq]).includes("diari")))axes.push({label:"Uso diario",f:r=>{const s=norm(r[m.freq]);return s?(s.includes("diari")?1:0):null},pct:v=>v*100,real:v=>`${(v*100).toFixed(1)}% usa IA a diario`});
+  }
+  if(axes.length>=3&&(g.copia||g.aprende)){showCanvas("c3");
+    const line=css("--line"),muted=css("--muted"),cC=css("--copia-text"),cA=css("--aprende");
+    const ds=(k,l,c)=>{const raw=axes.map(a=>mean(k,a.f));return {label:`${l} (n=${g[k]})`,raw,data:raw.map((v,j)=>v==null?0:+axes[j].pct(v).toFixed(1)),borderColor:c,backgroundColor:c+"33",pointBackgroundColor:c,borderWidth:2}};
+    draw("c3",{type:"radar",data:{labels:axes.map(a=>a.label),datasets:[ds("copia",G.la,cC),ds("aprende",G.lb,cA)]},
+      options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:true,position:"bottom",labels:{color:css("--ink"),boxWidth:12}},
+        tooltip:{callbacks:{label:c=>{const v=c.dataset.raw[c.dataIndex];return `${c.dataset.label}: ${v==null?"sin datos":axes[c.dataIndex].real(v)}`}}}},
+        scales:{r:{min:0,max:100,ticks:{stepSize:25,color:muted,backdropColor:"transparent",callback:v=>v+"%"},grid:{color:line},angleLines:{color:line},pointLabels:{color:muted,font:{size:11}}}}}});
+  }else emptyChart("c3","Necesita la columna de tipo de uso y al menos 3 variables (escalas, notas, horas o frecuencia).");
+
+  // 4 Circular
+  if(m.principal>=0&&tg){showCanvas("c4");
+    const lab=[],val=[],col=[];if(G.ia)[["copia",G.la,css("--copia")],["aprende",G.lb,css("--aprende")],["otro",G.lo,css("--otro")]].forEach(([k,l,c])=>{if(g[k]){lab.push(l);val.push(g[k]);col.push(c)}});
+    else{const pal=["--copia","--aprende","--accent","--c5","--c6","--otro"];counts(m.principal,false).entries.forEach(([l,v],j)=>{lab.push(shortLabel(l,26));val.push(v);col.push(css(pal[j%pal.length]))})}
+    draw("c4",{type:"pie",data:{labels:lab,datasets:[{data:val,backgroundColor:col,borderColor:css("--surface"),borderWidth:2}]},
+      options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:"bottom",labels:{color:css("--ink"),boxWidth:12,generateLabels:ch=>ch.data.labels.map((l,i)=>({text:`${l}: ${val[i]} (${pct(val[i],tg).toFixed(1)}%)`,fillStyle:col[i],strokeStyle:col[i],fontColor:css("--ink"),index:i}))}},
+        tooltip:{callbacks:{label:c=>`${c.label}: ${c.raw} (${pct(c.raw,tg).toFixed(1)}%)`}}}}});
+  }else emptyChart("c4","Elija la columna de uso principal.");
+
+  // 5 Lineal
+  if(m.horas>=0&&m.notas>=0){
+    const distinct=new Set(state.rows.map(r=>String(r[m.horas]??"").trim()).filter(Boolean));
+    const bin=isNumCol(m.horas)&&distinct.size>7;
+    const hv=state.rows.map(r=>midpoint(r[m.horas])).filter(x=>x!=null),hmin=Math.floor(Math.min(...hv)),bw=Math.max(1,Math.ceil((Math.max(...hv)-hmin+1)/6));
+    const bk=new Map();state.rows.forEach(r=>{let h=String(r[m.horas]??"").trim();let hm=midpoint(h);const nm=midpoint(r[m.notas]);if(hm==null||nm==null)return;
+      if(bin){const lo=hmin+Math.floor((hm-hmin)/bw)*bw;h=bw===1?String(lo):`${lo} a ${lo+bw-1}`;hm=lo+(bw-1)/2}
+      if(!bk.has(h))bk.set(h,{hm,v:[]});bk.get(h).v.push(nm)});
+    const pts=[...bk.entries()].sort((a,b)=>a[1].hm-b[1].hm);
+    if(pts.length){showCanvas("c5");const o=baseOpts();o.scales.y.beginAtZero=false;o.scales.y.title={display:true,text:"Nota promedio",color:css("--muted")};o.scales.x.title={display:true,text:G.ia?"Horas semanales de programación":shortLabel(state.cols[m.horas],50),color:css("--muted")};o.scales.y.title.text=G.ia?"Nota promedio":shortLabel(state.cols[m.notas],40)+" (promedio)";
+      o.plugins.tooltip.callbacks={label:c=>`Nota promedio: ${c.raw} (n=${pts[c.dataIndex][1].v.length})`};
+      draw("c5",{type:"line",data:{labels:pts.map(p=>p[0]),datasets:[{label:"Nota promedio",data:pts.map(p=>+(p[1].v.reduce((s,x)=>s+x,0)/p[1].v.length).toFixed(1)),borderColor:acc,backgroundColor:acc,pointRadius:5,pointHoverRadius:7,tension:0.25,borderWidth:2.5}]},options:o});
+    }else emptyChart("c5","Las columnas elegidas no tienen números reconocibles.");
+  }else emptyChart("c5","Elija las columnas de horas y de notas.");
+
+  renderTable(tg,g);
+}
+
+/* ---------- Tabla ---------- */
+let tableRows=[];
+function renderTable(){
+  const m=state.map;tableRows=[];
+  let h=`<table><thead><tr><th>Variable</th><th class="n">n</th><th class="n">Promedio</th><th class="n">Mediana</th><th>Moda</th><th class="n">Rango</th><th class="n">Desv. est.</th></tr></thead><tbody>`;
+  const num=[];
+  state.scales.forEach(i=>num.push([shortLabel(state.cols[i],60),state.rows.map(r=>parseFloat(r[i]))]));
+  state.cols.forEach((c,i)=>{if(i!==m.horas&&!state.scales.includes(i)&&isNumCol(i)&&!/^id$/.test(norm(c)))num.push([shortLabel(c,60),state.rows.map(r=>parseFloat(String(r[i]).replace(",",".")))])});
+  if(m.horas>=0)num.push([shortLabel(state.cols[m.horas],50)+(isNumCol(m.horas)?"":" (punto medio)"),state.rows.map(r=>midpoint(r[m.horas]))]);
+  if(m.notas>=0)num.push([shortLabel(state.cols[m.notas],50)+" (punto medio)",state.rows.map(r=>midpoint(r[m.notas]))]);
+  if(num.length)h+=`<tr class="grp"><td colspan="7">Preguntas de escala y valores numéricos</td></tr>`;
+  num.forEach(([lab,arr])=>{const s=stats(arr);if(!s)return;
+    tableRows.push([lab,s.n,s.mean.toFixed(2),fmt(s.med),s.mode,`${fmt(s.min)}–${fmt(s.max)} (${fmt(s.range)})`,s.sd.toFixed(2)]);
+    h+=`<tr><td>${esc(lab)}</td><td class="n">${s.n}</td><td class="n">${s.mean.toFixed(2)}</td><td class="n">${fmt(s.med)}</td><td>${s.mode}</td><td class="n">${fmt(s.min)}–${fmt(s.max)} (${fmt(s.range)})</td><td class="n">${s.sd.toFixed(2)}</td></tr>`});
+  h+=`</tbody></table>`;
+  let h2=`<table style="margin-top:18px"><thead><tr><th>Variable / respuesta</th><th class="n">Frecuencia</th><th class="n">Porcentaje</th></tr></thead><tbody>`;
+  const cats=[];const seen=new Set();
+  state.cols.forEach((c,i)=>{if(META.test(norm(c))||isNumCol(i)||state.scales.includes(i)||(i===m.horas&&isNumCol(i)))return;
+    const d=new Set(state.rows.map(r=>String(r[i]??"").trim()).filter(Boolean));if(d.size&&d.size<=12)cats.push([i,false])});
+  if(m.tipos>=0&&m.tipos!==m.principal)cats.unshift([m.tipos,true]);
+  cats.forEach(([i,multi])=>{if(i<0||seen.has(i))return;seen.add(i);const {entries,resp}=counts(i,multi);if(!entries.length)return;
+    h2+=`<tr class="grp"><td colspan="3">${esc(shortLabel(state.cols[i],80))}${multi?" · varias respuestas, % sobre "+resp+" estudiantes":""}</td></tr>`;
+    tableRows.push([shortLabel(state.cols[i],80),"","","","","",""]);
+    entries.forEach(([v,c])=>{h2+=`<tr><td>${esc(v)}</td><td class="n">${c}</td><td class="n">${pct(c,resp).toFixed(1)}%</td></tr>`;tableRows.push(["  "+v,c,pct(c,resp).toFixed(1)+"%","","","",""])})});
+  h2+=`</tbody></table>`;
+  $("#table").innerHTML=(num.length?h:"")+h2;
+}
+
+/* ---------- Descargas ---------- */
+let dl=null;
+(async()=>{try{dl=window.claude&&window.claude.use?await window.claude.use("downloads"):null}catch(e){dl=null}})();
+async function saveFile(name,blob){
+  if(dl){try{await dl.save({filename:name,data:blob});toast("Archivo guardado");return}catch(e){if(e&&e.code==="declined")return;}}
+  const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+}
+document.querySelectorAll("[data-dl]").forEach(b=>b.addEventListener("click",()=>{
+  const id=b.dataset.dl,ch=charts[id];if(!ch){toast("Este gráfico aún no tiene datos.");return}
+  const card=b.closest(".card"),title=card.querySelector("h2").textContent,kicker=card.querySelector(".k").textContent;
+  const src=ch.canvas,pad=24,top=70,w=src.width+pad*2,hh=src.height+top+pad+(state.demo?24:0);
+  const c=document.createElement("canvas");c.width=w;c.height=hh;const x=c.getContext("2d");
+  x.fillStyle=css("--surface");x.fillRect(0,0,w,hh);
+  x.fillStyle=css("--accent-text");x.font="500 13px "+css("--f-mono");x.fillText(kicker.toUpperCase(),pad,30);
+  x.fillStyle=css("--aprende");x.font="600 20px "+css("--f-body");x.fillText(title,pad,56);
+  x.drawImage(src,pad,top);
+  if(state.demo){x.fillStyle=css("--aprende");x.font="500 12px "+css("--f-body");x.fillText("Datos de ejemplo, no son resultados reales",pad,hh-12)}
+  c.toBlob(bl=>saveFile(`${id}-${title.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")}.png`,bl),"image/png");
+}));
+$("#dlcsv").onclick=()=>{
+  if(!tableRows.length){toast("No hay datos en la tabla.");return}
+  const head=["Variable","n / Frecuencia","Promedio / %","Mediana","Moda","Rango","Desv. est."];
+  const csv="﻿"+[head].concat(tableRows).map(r=>r.map(v=>`"${String(v).replace(/"/g,'""')}"`).join(",")).join("\r\n");
+  saveFile("tabla-resumen.csv",new Blob([csv],{type:"text/csv"}));
+};
+
+/* ---------- Tema ---------- */
+const rerender=()=>{if(state.rows.length)render()};
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change",rerender);
+new MutationObserver(rerender).observe(document.documentElement,{attributes:true,attributeFilter:["data-theme"]});
+
+/* Mantiene el archivo cargado si la página se recarga o se actualiza; si no hay, arranca con el ejemplo */
+const KEY="graficia-datos";
+const snap=()=>({cols:state.cols,rows:state.rows,source:state.source,demo:state.demo});
+const _load=load;load=function(c,r,src,demo){_load(c,r,src,demo);try{demo?sessionStorage.removeItem(KEY):sessionStorage.setItem(KEY,JSON.stringify(snap()))}catch(e){}};
+try{window.claude&&window.claude.hot&&window.claude.hot.snapshot&&window.claude.hot.snapshot(snap)}catch(e){}
+function start(data){
+  let d=data&&data.cols&&data.rows&&data.rows.length?data:null;
+  if(!d){try{d=JSON.parse(sessionStorage.getItem(KEY)||"null")}catch(e){d=null}}
+  if(d&&d.cols&&d.rows&&d.rows.length&&!d.demo){_load(d.cols,d.rows,d.source,false);return}
+  const x=makeDemo();_load(x.cols,x.rows,"datos de ejemplo",true);
+}
+const H=window.claude&&window.claude.hot;
+if(H&&H.ready)H.ready(start);else start(H&&H.data||{});
+document.fonts&&document.fonts.ready.then(rerender);
+})();
+</script>
