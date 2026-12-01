@@ -1,76 +1,18 @@
-<title>GraficIA</title>
-<meta name="claude:viewport-fit-sides" content="cover">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
-<style>
-/* Layout: barra de carga arriba, franja de indicadores, rejilla de 2 columnas de gráficos, tabla resumen al final */
-/* Paleta única celeste y blanco (se ve igual en tema claro y oscuro) */
-:root{
-  --bg:#f4f9fe; --surface:#ffffff; --ink:#1f3a52; --muted:#5b768b; --line:#d7e9f6;
-  --accent:#86c1ec; --accent-text:#3a7db4; --accent-soft:#e6f3fc;
-  --copia:#b9e0f8; --copia-text:#4a95cc; --aprende:#3f7db5; --otro:#cbd7e1; --c5:#9fd6d9; --c6:#b5c4f0;
-  --f-display:"Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
-  --f-body:"IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
-  --f-mono:"IBM Plex Mono", ui-monospace, Consolas, monospace;
-  color-scheme:light;
-}
-*{box-sizing:border-box}
-body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:15px;line-height:1.5}
-.wrap{max-width:1180px;margin:0 auto;padding-block:20px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:20px}
-header{border-bottom:3px solid var(--accent);padding-bottom:16px;display:flex;flex-wrap:wrap;gap:16px;align-items:flex-end;justify-content:space-between}
-h1{font-family:var(--f-display);font-weight:800;font-size:clamp(28px,5vw,40px);margin:0;letter-spacing:-.02em;line-height:1}
-h1{color:var(--aprende)}
-h1 span{color:var(--accent-text)}
-.sub{margin:6px 0 0;color:var(--muted);max-width:62ch}
-h2{font-family:var(--f-display);font-weight:600;font-size:18px;margin:0;text-wrap:balance;color:var(--aprende)}
-.btn{font:500 14px var(--f-body);border:1px solid var(--line);background:var(--surface);color:var(--ink);padding:9px 14px;border-radius:8px;cursor:pointer}
-.btn:hover{border-color:var(--accent)}
-.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--ink)}
-.btn:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid var(--accent-text);outline-offset:2px}
-.loader{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
-.drop{border:1.5px dashed var(--line);border-radius:10px;padding:14px 16px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;background:var(--surface)}
-.drop.over{border-color:var(--accent);background:var(--accent-soft)}
-.status{font-size:14px;color:var(--muted)}
-.status b{color:var(--ink)}
-.flag{display:inline-block;font:500 11px var(--f-mono);letter-spacing:.06em;text-transform:uppercase;padding:3px 8px;border-radius:99px;background:var(--accent-soft);color:var(--accent-text);margin-right:6px}
-details.map{background:var(--surface);border:1px solid var(--line);border-radius:10px}
-details.map summary{cursor:pointer;padding:12px 16px;font-weight:600}
-.mapgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;padding:4px 16px 16px}
-.mapgrid label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--muted);min-width:0}
-select{font:14px var(--f-body);padding:7px 8px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);width:100%;min-width:0}
-.scales{grid-column:1/-1;display:flex;flex-direction:column;gap:6px;font-size:13px}
-.scales .list{display:flex;flex-wrap:wrap;gap:6px 14px}
-.scales label{flex-direction:row;align-items:center;gap:6px;color:var(--ink)}
-.note{grid-column:1/-1;font-size:12.5px;color:var(--muted);margin:0}
-.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
-.kpi{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
-.kpi .l{font-size:11px;letter-spacing:.07em;text-transform:uppercase;color:var(--muted)}
-.kpi .v{font:500 26px var(--f-mono);font-variant-numeric:tabular-nums}
-.kpi.c .v{color:var(--copia-text)} .kpi.a .v{color:var(--aprende)}
-.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
-.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:10px;min-width:0}
-.card.wide{grid-column:1/-1}
-.card-h{display:flex;gap:10px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap}
-.card-h .k{font:500 11px var(--f-mono);letter-spacing:.08em;color:var(--accent-text);text-transform:uppercase}
-.card-h p{margin:2px 0 0;font-size:13px;color:var(--muted)}
-.tools{display:flex;gap:6px;flex-wrap:wrap}
-.tools .btn{padding:6px 10px;font-size:13px}
-.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
-.seg button{font:500 13px var(--f-body);border:0;background:transparent;color:var(--muted);padding:6px 10px;cursor:pointer}
-.seg button[aria-pressed="true"]{background:var(--accent-soft);color:var(--accent-text)}
-.cv{position:relative;height:300px}
-.empty{color:var(--muted);font-size:13px;padding:24px 0;text-align:center}
-.tablebox{overflow-x:auto}
-table{border-collapse:collapse;width:100%;font-size:13.5px}
-th,td{padding:7px 10px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
-th{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:600}
-td.n{font-family:var(--f-mono);font-variant-numeric:tabular-nums;text-align:right}
-th.n{text-align:right}
-tr.grp td{font-weight:600;background:var(--bg);white-space:normal}
-.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:9px 14px;border-radius:8px;font-size:14px}
-@media (max-width:760px){.grid{grid-template-columns:minmax(0,1fr)}.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.cv{height:260px}}
-@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
-</style>
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>GraficIA</title>
+
+  <!-- Fuentes -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+
+  <!-- Estilos -->
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
 
 <div class="wrap">
   <header>
@@ -80,6 +22,7 @@ tr.grp td{font-weight:600;background:var(--bg);white-space:normal}
     </div>
   </header>
 
+  <!-- Barra de carga -->
   <div class="drop" id="drop">
     <div class="status" id="status"></div>
     <div class="loader">
@@ -89,13 +32,16 @@ tr.grp td{font-weight:600;background:var(--bg);white-space:normal}
     </div>
   </div>
 
+  <!-- Mapeo de columnas -->
   <details class="map" id="mapbox">
     <summary>Columnas del cuestionario</summary>
     <div class="mapgrid" id="mapgrid"></div>
   </details>
 
+  <!-- Indicadores -->
   <section class="kpis" id="kpis"></section>
 
+  <!-- Gráficos y tabla -->
   <section class="grid">
     <article class="card">
       <div class="card-h"><div><div class="k">Gráfico 1 · Barras</div><h2 id="t1">Tipos de uso de la IA</h2><p>Cantidad de estudiantes por respuesta.</p></div>
@@ -138,37 +84,23 @@ tr.grp td{font-weight:600;background:var(--bg);white-space:normal}
 </div>
 <div class="toast" id="toast" hidden></div>
 
+<!-- Librerías externas -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+
+<!-- Datos de ejemplo (debe cargarse antes de la lógica) -->
+<script src="datosIAEjemplo.js"></script>
+
+<!-- Lógica de la aplicación -->
 <script>
 (function(){
 const $=s=>document.querySelector(s);
 const state={cols:[],rows:[],source:"",demo:false,map:{},scales:[],hbar:"freq"};
 const charts={};
-
-/* ---------- Datos de ejemplo (generados, NO son resultados reales) ---------- */
-function rng(seed){return function(){seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
-function makeDemo(){
-  const r=rng(624);const pick=a=>a[Math.floor(r()*a.length)];
-  const cols=["Edad (años cumplidos)","Género","Año de carrera","Cuatrimestre","¿Usa IA para programar?","Frecuencia de uso de IA","Tipo de uso de IA","Herramienta de IA que usa","Percepción de ayuda de la IA (1-10)","Percepción de dependencia de la IA (1-10)","Promedio en cursos de programación","Horas semanales de programación","Preferencia de dispositivo para el software"];
-  const notas=["60-69","70-79","80-89","90-100"];
-  const rows=[];
-  for(let i=1;i<=30;i++){
-    const base=[String(18+Math.floor(r()*6)),pick(["Masculino","Masculino","Femenino","Femenino","Otro"]),"Segundo año","Tercer cuatrimestre"];
-    const dev=pick(["Computadora","Computadora","Celular"]);
-    if(i%14===0){rows.push(base.concat(["No","Nunca","","","","",notas[1+Math.floor(r()*2)],String(6+Math.floor(r()*10)),dev]));continue}
-    const uso=pick(["Copiar código","Copiar código","Entender conceptos","Entender conceptos","Depurar errores","Generar documentación","Otro"]);
-    const copia=uso==="Copiar código";
-    const h=Math.max(2,Math.round((copia?7:12)+r()*10-5));
-    const n=Math.min(3,Math.max(0,Math.round(h/7+r()*1.2-(copia?0.6:0))));
-    const sc=b=>String(Math.min(10,Math.max(1,Math.round(b+r()*3-1.5))));
-    rows.push(base.concat(["Sí",pick(copia?["Diario","Diario","Semanal"]:["Diario","Semanal","Semanal","Mensual"]),uso,pick(["ChatGPT","ChatGPT","Copilot","Gemini","Otra"]),sc(copia?6:8),sc(copia?8:5),notas[n],String(h),dev]));
-  }
-  return {cols,rows};
-}
+const makeDemo=window.GraficIAEjemplo.makeDemo;
 
 /* ---------- Utilidades ---------- */
-const norm=s=>String(s??"").normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase().trim();
+const norm=s=>String(s??"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().trim();
 /* Punto medio: "80 a 89" = 84,5; "80 a 89, 90 a 100" = 90; "menos de 70" = 64,5 (rango anterior de 10); "menos de 5" = 2,5; "15 horas" = 15 */
 function midpoint(v){
   const s=norm(v);if(!s)return null;
@@ -343,7 +275,6 @@ function render(){
   $("#t4").textContent=G.ia?"Copia vs. aprende":cn(m.principal)||"Gráfico circular";
   $("#p4").textContent=G.ia?"Según el uso que le dan a la IA (puede haber marcado varios).":"Porcentaje de cada respuesta.";
   $("#t5").textContent=G.ia?"Horas semanales de programación vs. notas":`${cn(m.horas)||"Horas"} vs. ${cn(m.notas)||"notas"}`;
-
   // Grupos
   const g={copia:0,aprende:0,otro:0};if(m.principal>=0)state.rows.forEach(r=>{const k=group(r[m.principal]);if(k)g[k]++});
   const tg=g.copia+g.aprende+g.otro;
@@ -465,12 +396,12 @@ document.querySelectorAll("[data-dl]").forEach(b=>b.addEventListener("click",()=
   x.fillStyle=css("--aprende");x.font="600 20px "+css("--f-body");x.fillText(title,pad,56);
   x.drawImage(src,pad,top);
   if(state.demo){x.fillStyle=css("--aprende");x.font="500 12px "+css("--f-body");x.fillText("Datos de ejemplo, no son resultados reales",pad,hh-12)}
-  c.toBlob(bl=>saveFile(`${id}-${title.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")}.png`,bl),"image/png");
+  c.toBlob(bl=>saveFile(`${id}-${title.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")}.png`,bl),"image/png");
 }));
 $("#dlcsv").onclick=()=>{
   if(!tableRows.length){toast("No hay datos en la tabla.");return}
   const head=["Variable","n / Frecuencia","Promedio / %","Mediana","Moda","Rango","Desv. est."];
-  const csv="﻿"+[head].concat(tableRows).map(r=>r.map(v=>`"${String(v).replace(/"/g,'""')}"`).join(",")).join("\r\n");
+  const csv="\uFEFF"+[head].concat(tableRows).map(r=>r.map(v=>`"${String(v).replace(/"/g,'""')}"`).join(",")).join("\r\n");
   saveFile("tabla-resumen.csv",new Blob([csv],{type:"text/csv"}));
 };
 
@@ -495,3 +426,5 @@ if(H&&H.ready)H.ready(start);else start(H&&H.data||{});
 document.fonts&&document.fonts.ready.then(rerender);
 })();
 </script>
+</body>
+</html>
