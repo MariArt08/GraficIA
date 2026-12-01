@@ -33,7 +33,6 @@ h2{font-family:var(--f-display);font-weight:600;font-size:18px;margin:0;text-wra
 .status{font-size:14px;color:var(--muted)}
 .status b{color:var(--ink)}
 .flag{display:inline-block;font:500 11px var(--f-mono);letter-spacing:.06em;text-transform:uppercase;padding:3px 8px;border-radius:99px;background:var(--accent-soft);color:var(--accent-text);margin-right:6px}
-.flag.demo{background:var(--aprende);color:var(--surface)}
 details.map{background:var(--surface);border:1px solid var(--line);border-radius:10px}
 details.map summary{cursor:pointer;padding:12px 16px;font-weight:600}
 .mapgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;padding:4px 16px 16px}
@@ -113,13 +112,13 @@ tr.grp td{font-weight:600;background:var(--bg);white-space:normal}
     </article>
 
     <article class="card">
-      <div class="card-h"><div><div class="k">Gráfico 3 · Araña</div><h2 id="t3">Perfil: quienes copian vs. quienes aprenden</h2><p>Variables numéricas de cada grupo como % de su máximo. El valor real aparece al pasar el cursor.</p></div>
+      <div class="card-h"><div><div class="k">Gráfico 3 · Araña</div><h2 id="t3">Perfil: generan código con IA vs. no</h2><p>Variables numéricas de cada grupo como % de su máximo. El valor real aparece al pasar el cursor.</p></div>
         <div class="tools"><button class="btn" data-dl="c3">Descargar imagen</button></div></div>
       <div class="cv"><canvas id="c3"></canvas></div>
     </article>
 
     <article class="card">
-      <div class="card-h"><div><div class="k">Gráfico 4 · Circular</div><h2 id="t4">Copia vs. aprende</h2><p id="p4">Según el tipo de uso declarado.</p></div>
+      <div class="card-h"><div><div class="k">Gráfico 4 · Circular</div><h2 id="t4">Copia vs. aprende</h2><p id="p4">Según el uso que le dan a la IA.</p></div>
         <div class="tools"><button class="btn" data-dl="c4">Descargar imagen</button></div></div>
       <div class="cv"><canvas id="c4"></canvas></div>
     </article>
@@ -170,27 +169,39 @@ function makeDemo(){
 
 /* ---------- Utilidades ---------- */
 const norm=s=>String(s??"").normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase().trim();
+/* Punto medio: "80 a 89" = 84,5; "80 a 89, 90 a 100" = 90; "menos de 70" = 64,5 (rango anterior de 10); "menos de 5" = 2,5; "15 horas" = 15 */
 function midpoint(v){
   const s=norm(v);if(!s)return null;
   const nums=(s.match(/\d+(?:[.,]\d+)?/g)||[]).map(x=>parseFloat(x.replace(",",".")));
   if(!nums.length)return null;
-  if(nums.length>=2)return (nums[0]+nums[1])/2;
-  if(/menos|menor|<|hasta/.test(s))return nums[0]/2;
+  if(nums.length>=2)return (Math.min(...nums)+Math.max(...nums))/2;
+  if(/menos|menor|<|hasta/.test(s))return nums[0]>=20?nums[0]-5.5:nums[0]/2;
   return nums[0];
 }
-function splitMulti(v){return String(v??"").split(";").map(x=>x.trim()).filter(Boolean)}
-const G={ia:true,a:"",b:"",la:"Copian",lb:"Aprenden",lo:"Otro uso"};
+/* Limpia la letra de la opción: "d) Claude" -> "Claude", "b) Computadora." -> "Computadora" */
+const clean=s=>String(s??"").replace(/^\s*[a-h]\)\s*/i,"").replace(/\.\s*$/,"").replace(/\s+/g," ").trim();
+/* Respuestas de selección múltiple: separadas por ";" (Microsoft Forms) o por ", a) ..." (Google Forms) */
+function splitMulti(v){return String(v??"").split(/;|,\s*(?=[a-h]\)\s)/i).map(clean).filter(Boolean)}
+const isMultiCol=i=>state.rows.some(r=>splitMulti(r[i]).length>1);
+
+/* Grupos. Datos de IA: "genera código" (copiar / vibecodear) y "aprende" (entender / depurar); quien marca ambos cuenta en "combina" */
+const G={ia:true,a:"",b:"",la:"Generan código con IA",lb:"No generan código con IA",lo:"Otros"};
+const RE_COPIA=/copiar|vibecod|genere el codigo|generar codigo/, RE_APRENDE=/entender|depurar/;
 function setGroups(){
-  const i=state.map.principal;G.ia=true;G.la="Copian";G.lb="Aprenden";G.lo="Otro uso";
+  const i=state.map.principal;G.ia=true;G.la="Generan código con IA";G.lb="No generan código con IA";G.lo="Otros";
   if(i<0)return;
-  if(state.rows.some(r=>/copiar|entender|depurar/.test(norm(r[i]))))return;
-  const c=new Map();state.rows.forEach(r=>{const v=String(r[i]??"").trim();if(v)c.set(v,(c.get(v)||0)+1)});
+  if(state.rows.some(r=>RE_COPIA.test(norm(r[i]))||RE_APRENDE.test(norm(r[i]))))return;
+  const c=new Map();state.rows.forEach(r=>{const v=clean(r[i]);if(v)c.set(v,(c.get(v)||0)+1)});
   const top=[...c.entries()].sort((x,y)=>y[1]-x[1]);
   G.ia=false;G.a=top[0]?top[0][0]:"";G.b=top[1]?top[1][0]:"";G.la=G.a;G.lb=G.b;G.lo="Otros";
 }
+/* Uso en 4 categorías (solo datos de IA) */
+function uso4(v){const s=norm(v);if(!s)return null;const c=RE_COPIA.test(s),a=RE_APRENDE.test(s);
+  return c&&a?"ambos":c?"copia":a?"aprende":"otro"}
+/* Grupo para comparar en el gráfico araña */
 function group(v){const s=norm(v);if(!s)return null;
-  if(G.ia){if(s.includes("copiar"))return "copia";if(s.includes("entender")||s.includes("depurar"))return "aprende";return "otro"}
-  const t=String(v).trim();return t===G.a?"copia":t===G.b?"aprende":"otro"}
+  if(G.ia){const u=uso4(v);return u==="copia"||u==="ambos"?"copia":"aprende"}
+  const t=clean(v);return t===G.a?"copia":t===G.b?"aprende":"otro"}
 function stats(arr){
   const a=arr.filter(x=>x!=null&&!isNaN(x)).sort((x,y)=>x-y);const n=a.length;if(!n)return null;
   const mean=a.reduce((s,x)=>s+x,0)/n;
@@ -204,7 +215,7 @@ const fmt=x=>Number.isInteger(x)?String(x):x.toFixed(2);
 const pct=(a,b)=>b?(a*100/b):0;
 function counts(idx,multi){
   const c=new Map();let resp=0;
-  state.rows.forEach(r=>{const v=r[idx];const items=multi?splitMulti(v):(String(v??"").trim()?[String(v).trim()]:[]);if(items.length)resp++;items.forEach(k=>c.set(k,(c.get(k)||0)+1))});
+  state.rows.forEach(r=>{const v=r[idx];const items=multi?splitMulti(v):(clean(v)?[clean(v)]:[]);if(items.length)resp++;items.forEach(k=>c.set(k,(c.get(k)||0)+1))});
   let entries=[...c.entries()].sort((a,b)=>b[1]-a[1]);
   const ORD=["diari","varias veces","semanal","mensual","rara","nunca"],rk=k=>ORD.findIndex(o=>norm(k).includes(o));
   if(!multi&&entries.length>1){
@@ -214,20 +225,20 @@ function counts(idx,multi){
   return {entries,resp};
 }
 function css(n){return getComputedStyle(document.documentElement).getPropertyValue(n).trim()}
-function shortLabel(s,max){s=String(s).replace(/\(\s*1\s*-\s*5\s*\)/,"").replace(/[¿?]/g,"").trim();return s.length>max?s.slice(0,max-1)+"…":s}
+function shortLabel(s,max){s=String(s).replace(/\(\s*1\s*-\s*\d+\s*\)/,"").replace(/\(dar [^)]*\)/i,"").replace(/[¿?:]/g,"").trim();return s.length>max?s.slice(0,max-1)+"…":s}
 function toast(msg){const t=$("#toast");t.textContent=msg;t.hidden=false;clearTimeout(t._h);t._h=setTimeout(()=>t.hidden=true,2600)}
 
 /* ---------- Detección de columnas ---------- */
 const RULES={
-  usa:{label:"¿Usa IA para programar?",gen:"Pregunta Sí / No (indicador, opcional)",re:/(usa|utiliza) (la )?(ia|inteligencia)/},
-  principal:{label:"Tipo de uso (gráficos 3 y 4)",gen:"Variable para comparar grupos (gráficos 3 y 4)",re:/principal|tipo de uso/},
+  usa:{label:"¿Usa IA para programar?",gen:"Pregunta Sí / No (indicador, opcional)",re:/^(¿)?(usa|utiliza) (la )?(ia|inteligencia)/},
+  principal:{label:"Uso de la IA (gráficos 3 y 4)",gen:"Variable para comparar grupos (gráficos 3 y 4)",re:/principal|tipo de uso|para que (usa|utiliza)/},
   tipos:{label:"Tipos de uso (gráfico 1)",gen:"Variable del gráfico de barras (gráfico 1)",re:/(tareas|marque todas|seleccione todas|actividades)/},
   freq:{label:"Frecuencia de uso (gráfico 2)",gen:"Primera variable de barras horizontales (gráfico 2)",re:/frecuencia|cada cuanto|que tan seguido/},
   herr:{label:"Herramienta de IA (gráfico 2)",gen:"Segunda variable de barras horizontales (gráfico 2)",re:/herramienta|cual ia|que ia/},
   horas:{label:"Horas semanales (gráfico 5)",gen:"Variable numérica, eje horizontal (gráfico 5)",re:/horas/},
   notas:{label:"Rango de notas (gráfico 5)",gen:"Rango o número a promediar, eje vertical (gráfico 5)",re:/nota|calificacion|promedio/}
 };
-const META=/^id$|marca temporal|hora de|correo|nombre|edad/;
+const META=/^id$|marca temporal|hora de|correo|nombre|edad|^puntos|^comentarios|total de puntos/;
 function isNumCol(i){let k=0;for(const r of state.rows){const v=String(r[i]??"").trim();if(!v)continue;if(!/^\d+(?:[.,]\d+)?$/.test(v))return false;k++}return k>0}
 function isScale(i){
   const c=norm(state.cols[i]);
@@ -235,16 +246,18 @@ function isScale(i){
   let k=0;for(const r of state.rows){const v=String(r[i]??"").trim();if(!v)continue;if(!/^([1-9]|10)$/.test(v))return false;k++}return k>0;
 }
 function scaleMax(i){const c=norm(state.cols[i]);if(/1\s*(-|a)\s*10/.test(c))return 10;if(/1\s*(-|a)\s*5\b/.test(c))return 5;return state.rows.some(r=>+r[i]>5)?10:5}
+/* Qué tan parejas son las dos respuestas más frecuentes (sirve para elegir la variable que compara grupos) */
+function balance(i){const c=new Map();state.rows.forEach(r=>{const v=clean(r[i]);if(v)c.set(v,(c.get(v)||0)+1)});const t=[...c.values()].sort((a,b)=>b-a);return t.length>1?t[1]:0}
 function autoMap(){
   const used=new Set();const m={};
   for(const key of Object.keys(RULES)){
     const i=state.cols.findIndex((c,j)=>!used.has(j)&&RULES[key].re.test(norm(c)));
     m[key]=i;if(i>=0)used.add(i);
   }
-  const catCols=state.cols.map((_,i)=>i).filter(i=>!used.has(i)&&!META.test(norm(state.cols[i]))&&!isNumCol(i)&&(()=>{const d=new Set(state.rows.map(r=>String(r[i]??"").trim()).filter(Boolean));return d.size>1&&d.size<=12})()).sort((x,y)=>new Set(state.rows.map(r=>r[y])).size-new Set(state.rows.map(r=>r[x])).size);
+  const catCols=state.cols.map((_,i)=>i).filter(i=>!used.has(i)&&!META.test(norm(state.cols[i]))&&!isNumCol(i)&&!isMultiCol(i)&&(()=>{const d=new Set(state.rows.map(r=>clean(r[i])).filter(Boolean));return d.size>1&&d.size<=8})()).sort((x,y)=>balance(y)-balance(x));
   ["principal","freq","herr"].forEach(k=>{if(m[k]<0&&catCols.length){m[k]=catCols.shift();used.add(m[k])}});
   if(m.horas<0){const h=state.cols.findIndex((c,i)=>!used.has(i)&&isNumCol(i)&&!META.test(norm(c))&&state.rows.some(r=>+r[i]>10));if(h>=0){m.horas=h;used.add(h)}}
-  const iaData=m.principal>=0&&state.rows.some(r=>/copiar|entender|depurar/.test(norm(r[m.principal])));
+  const iaData=m.principal>=0&&state.rows.some(r=>RE_COPIA.test(norm(r[m.principal]))||RE_APRENDE.test(norm(r[m.principal])));
   if(m.tipos<0&&!iaData&&catCols.length)m.tipos=catCols.shift();
   if(m.tipos<0&&m.principal>=0)m.tipos=m.principal;
   state.map=m;
@@ -252,7 +265,8 @@ function autoMap(){
 }
 function buildMapUI(){
   const g=$("#mapgrid");g.innerHTML="";
-  const opts=['<option value="-1">— Ninguna —</option>'].concat(state.cols.map((c,i)=>`<option value="${i}">${esc(shortLabel(c,70))}</option>`)).join("");
+  const visible=state.cols.map((c,i)=>i).filter(i=>!/^(puntos|comentarios)/.test(norm(state.cols[i])));
+  const opts=['<option value="-1">— Ninguna —</option>'].concat(visible.map(i=>`<option value="${i}">${esc(shortLabel(state.cols[i],70))}</option>`)).join("");
   for(const [key,r] of Object.entries(RULES)){
     const l=document.createElement("label");l.innerHTML=`<span id="lbl-${key}">${r.label}</span><select id="map-${key}">${opts}</select>`;
     g.appendChild(l);const s=l.querySelector("select");s.value=String(state.map[key]);
@@ -263,7 +277,6 @@ function buildMapUI(){
   g.appendChild(sc);
   sc.querySelectorAll("input").forEach(cb=>cb.addEventListener("change",()=>{state.scales=[...sc.querySelectorAll("input:checked")].map(x=>+x.value);render()}));
   const n=document.createElement("p");n.className="note";n.id="mapnote";
-  n.textContent="Criterio de grupos: «copia» = tipo de uso «Copiar código»; «aprende» = «Entender conceptos» o «Depurar errores»; el resto queda como «otro». Los rangos de notas se convierten a su punto medio (ej. «70-79» = 74,5). Si las horas son números con muchos valores distintos, el gráfico lineal las agrupa en intervalos. Si el archivo es de otro tema, el gráfico araña y el circular comparan las dos respuestas más frecuentes de la columna elegida.";
   g.appendChild(n);
 }
 function esc(s){return String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))}
@@ -314,30 +327,37 @@ function render(){
     ?`Vista previa con datos de muestra. Cargue su archivo para ver sus resultados.`
     :`<span class="flag">Datos</span><b>${esc(state.source)}</b> · ${n} respuestas`;
 
-  // Indicadores
   setGroups();
   for(const [k,r] of Object.entries(RULES)){const el=document.getElementById("lbl-"+k);if(el)el.textContent=G.ia?r.label:r.gen}
   const note=$("#mapnote");if(note)note.textContent=(G.ia
-    ?"Criterio de grupos: «copia» = tipo de uso «Copiar código»; «aprende» = «Entender conceptos» o «Depurar errores»; el resto queda como «otro». "
+    ?"Criterio: «genera código» = marcó «Copiar código» o «Vibecodear»; «aprende» = marcó «Entender conceptos» o «Depurar errores»; quien marcó ambos cuenta en «Combina». El gráfico araña compara a quienes generan código con IA (solo o combinado) contra quienes no. "
     :`Grupos comparados: las dos respuestas más frecuentes de la variable elegida (${G.la||"—"} y ${G.lb||"—"}); el resto queda como «Otros». `)
-    +"Los rangos se convierten a su punto medio (ej. «70-79» = 74,5). Si la variable numérica tiene muchos valores distintos, el gráfico lineal la agrupa en intervalos.";
+    +"Los rangos se convierten a su punto medio (ej. «70 a 79» = 74,5; «menos de 70» = 64,5). Si la variable numérica tiene muchos valores distintos, el gráfico lineal la agrupa en intervalos.";
   $("#sub").textContent=G.ia?"Analiza el uso de IA en el aprendizaje de programación. Cargue el archivo exportado del cuestionario (CSV o Excel) y la herramienta calcula los gráficos y la tabla resumen en su navegador."
     :"Archivo de otro tema: los gráficos y la tabla se adaptan a las columnas cargadas. Revise abajo qué columna alimenta cada gráfico.";
   $("#s2f").textContent=G.ia?"Frecuencia":shortLabel(state.cols[m.freq]??"Variable 1",18);
   $("#s2h").textContent=G.ia?"Herramienta":shortLabel(state.cols[m.herr]??"Variable 2",18);
   const cn=i=>i>=0?shortLabel(state.cols[i],60):"";
   $("#t1").textContent=G.ia?"Tipos de uso de la IA":cn(m.tipos)||"Gráfico de barras";
-  $("#t3").textContent=G.ia?"Perfil: quienes copian vs. quienes aprenden":`Perfil: ${G.la||"—"} vs. ${G.lb||"—"}`;
+  $("#t3").textContent=G.ia?"Perfil: generan código con IA vs. no":`Perfil: ${G.la||"—"} vs. ${G.lb||"—"}`;
   $("#t4").textContent=G.ia?"Copia vs. aprende":cn(m.principal)||"Gráfico circular";
-  $("#p4").textContent=G.ia?"Según el tipo de uso declarado.":"Porcentaje de cada respuesta.";
+  $("#p4").textContent=G.ia?"Según el uso que le dan a la IA (puede haber marcado varios).":"Porcentaje de cada respuesta.";
   $("#t5").textContent=G.ia?"Horas semanales de programación vs. notas":`${cn(m.horas)||"Horas"} vs. ${cn(m.notas)||"notas"}`;
+
+  // Grupos
   const g={copia:0,aprende:0,otro:0};if(m.principal>=0)state.rows.forEach(r=>{const k=group(r[m.principal]);if(k)g[k]++});
   const tg=g.copia+g.aprende+g.otro;
+  const u4={copia:0,aprende:0,ambos:0,otro:0};if(G.ia&&m.principal>=0)state.rows.forEach(r=>{const k=uso4(r[m.principal]);if(k)u4[k]++});
+  const tu=u4.copia+u4.aprende+u4.ambos+u4.otro;
+
+  // Indicadores
   let usaTxt="—";if(m.usa>=0){const v=state.rows.map(r=>norm(r[m.usa])).filter(Boolean);if(v.length)usaTxt=pct(v.filter(x=>x.startsWith("s")).length,v.length).toFixed(1)+"%"}
+  const k3=G.ia?["Generan código con IA",tu?pct(u4.copia+u4.ambos,tu):null]:[G.la,tg?pct(g.copia,tg):null];
+  const k4=G.ia?["Usan IA para aprender",tu?pct(u4.aprende+u4.ambos,tu):null]:[G.lb,tg?pct(g.aprende,tg):null];
   $("#kpis").innerHTML=`<div class="kpi"><div class="l">Respuestas</div><div class="v">${n}</div></div>
     ${m.usa>=0||G.ia?`<div class="kpi"><div class="l">${G.ia?"Usan IA":esc(shortLabel(state.cols[m.usa]??"",18))+" (% Sí)"}</div><div class="v">${usaTxt}</div></div>`:`<div class="kpi"><div class="l">Preguntas</div><div class="v">${state.cols.filter(c=>!META.test(norm(c))).length}</div></div>`}
-    <div class="kpi c"><div class="l">${esc(shortLabel(G.la,22))}</div><div class="v">${tg?pct(g.copia,tg).toFixed(1)+"%":"—"}</div></div>
-    <div class="kpi a"><div class="l">${esc(shortLabel(G.lb,22))}</div><div class="v">${tg?pct(g.aprende,tg).toFixed(1)+"%":"—"}</div></div>`;
+    <div class="kpi c"><div class="l">${esc(shortLabel(k3[0],24))}</div><div class="v">${k3[1]==null?"—":k3[1].toFixed(1)+"%"}</div></div>
+    <div class="kpi a"><div class="l">${esc(shortLabel(k4[0],24))}</div><div class="v">${k4[1]==null?"—":k4[1].toFixed(1)+"%"}</div></div>`;
 
   // 1 Barras
   if(m.tipos>=0){showCanvas("c1");const {entries}=counts(m.tipos,true);
@@ -349,12 +369,11 @@ function render(){
   $("#s2f").setAttribute("aria-pressed",state.hbar==="freq");$("#s2h").setAttribute("aria-pressed",state.hbar==="herr");
   $("#t2").textContent=G.ia?(state.hbar==="freq"?"Frecuencia de uso":"Herramienta de IA más usada"):shortLabel(state.cols[state.hbar==="freq"?m.freq:m.herr]??"Barras horizontales",60);
   const i2=state.hbar==="freq"?m.freq:m.herr;
-  if(i2>=0){showCanvas("c2");const {entries}=counts(i2,false);const o=baseOpts({indexAxis:"y"});o.scales.x.beginAtZero=true;o.scales.x.ticks.precision=0;o.scales.y.grid.display=false;
+  if(i2>=0){showCanvas("c2");const {entries}=counts(i2,isMultiCol(i2));const o=baseOpts({indexAxis:"y"});o.scales.x.beginAtZero=true;o.scales.x.ticks.precision=0;o.scales.y.grid.display=false;
     draw("c2",{type:"bar",data:{labels:entries.map(e=>shortLabel(e[0],26)),datasets:[{label:"Estudiantes",data:entries.map(e=>e[1]),backgroundColor:acc,borderRadius:4,maxBarThickness:34}]},options:o});
   }else emptyChart("c2","Elija la columna correspondiente.");
 
-  // 3 Radar
-  // Ejes: cada escala, nota, horas y uso diario, todos como % de su máximo (el valor real va en el tooltip)
+  // 3 Radar: cada eje como % de su máximo (el valor real va en el tooltip)
   const axes=[];
   const mean=(k,f)=>{const v=state.rows.filter(r=>group(r[m.principal])===k).map(f).filter(x=>x!=null&&!isNaN(x));return v.length?v.reduce((s,x)=>s+x,0)/v.length:null};
   if(m.principal>=0){
@@ -365,38 +384,40 @@ function render(){
   }
   if(axes.length>=3&&(g.copia||g.aprende)){showCanvas("c3");
     const line=css("--line"),muted=css("--muted"),cC=css("--copia-text"),cA=css("--aprende");
-    const ds=(k,l,c)=>{const raw=axes.map(a=>mean(k,a.f));return {label:`${l} (n=${g[k]})`,raw,data:raw.map((v,j)=>v==null?0:+axes[j].pct(v).toFixed(1)),borderColor:c,backgroundColor:c+"33",pointBackgroundColor:c,borderWidth:2}};
-    draw("c3",{type:"radar",data:{labels:axes.map(a=>a.label),datasets:[ds("copia",G.la,cC),ds("aprende",G.lb,cA)]},
-      options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:true,position:"bottom",labels:{color:css("--ink"),boxWidth:12}},
+    const ds=(k,l,c,dash,pt)=>{const raw=axes.map(a=>mean(k,a.f));return {label:`${l} (n=${g[k]})`,raw,data:raw.map((v,j)=>v==null?0:+axes[j].pct(v).toFixed(1)),borderColor:c,backgroundColor:c+"33",pointBackgroundColor:c,pointStyle:pt,pointRadius:4,borderWidth:2,borderDash:dash}};
+    draw("c3",{type:"radar",data:{labels:axes.map(a=>a.label),datasets:[ds("copia",G.la,cC,[6,4],"rectRot"),ds("aprende",G.lb,cA,[],"circle")]},
+      options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:true,position:"bottom",labels:{color:css("--ink"),boxWidth:12,usePointStyle:true}},
         tooltip:{callbacks:{label:c=>{const v=c.dataset.raw[c.dataIndex];return `${c.dataset.label}: ${v==null?"sin datos":axes[c.dataIndex].real(v)}`}}}},
         scales:{r:{min:0,max:100,ticks:{stepSize:25,color:muted,backdropColor:"transparent",callback:v=>v+"%"},grid:{color:line},angleLines:{color:line},pointLabels:{color:muted,font:{size:11}}}}}});
-  }else emptyChart("c3","Necesita la columna de tipo de uso y al menos 3 variables (escalas, notas, horas o frecuencia).");
+  }else emptyChart("c3","Necesita la columna de uso y al menos 3 variables (escalas, notas, horas o frecuencia).");
 
   // 4 Circular
-  if(m.principal>=0&&tg){showCanvas("c4");
-    const lab=[],val=[],col=[];if(G.ia)[["copia",G.la,css("--copia")],["aprende",G.lb,css("--aprende")],["otro",G.lo,css("--otro")]].forEach(([k,l,c])=>{if(g[k]){lab.push(l);val.push(g[k]);col.push(c)}});
+  const pieTotal=G.ia?tu:tg;
+  if(m.principal>=0&&pieTotal){showCanvas("c4");
+    const lab=[],val=[],col=[];
+    if(G.ia)[["copia","Solo genera código",css("--copia")],["ambos","Combina (genera y aprende)",css("--c6")],["aprende","Solo aprende",css("--aprende")],["otro","Otro uso",css("--otro")]].forEach(([k,l,c])=>{if(u4[k]){lab.push(l);val.push(u4[k]);col.push(c)}});
     else{const pal=["--copia","--aprende","--accent","--c5","--c6","--otro"];counts(m.principal,false).entries.forEach(([l,v],j)=>{lab.push(shortLabel(l,26));val.push(v);col.push(css(pal[j%pal.length]))})}
     draw("c4",{type:"pie",data:{labels:lab,datasets:[{data:val,backgroundColor:col,borderColor:css("--surface"),borderWidth:2}]},
-      options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:"bottom",labels:{color:css("--ink"),boxWidth:12,generateLabels:ch=>ch.data.labels.map((l,i)=>({text:`${l}: ${val[i]} (${pct(val[i],tg).toFixed(1)}%)`,fillStyle:col[i],strokeStyle:col[i],fontColor:css("--ink"),index:i}))}},
-        tooltip:{callbacks:{label:c=>`${c.label}: ${c.raw} (${pct(c.raw,tg).toFixed(1)}%)`}}}}});
-  }else emptyChart("c4","Elija la columna de uso principal.");
+      options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:"bottom",labels:{color:css("--ink"),boxWidth:12,generateLabels:ch=>ch.data.labels.map((l,i)=>({text:`${l}: ${val[i]} (${pct(val[i],pieTotal).toFixed(1)}%)`,fillStyle:col[i],strokeStyle:col[i],fontColor:css("--ink"),index:i}))}},
+        tooltip:{callbacks:{label:c=>`${c.label}: ${c.raw} (${pct(c.raw,pieTotal).toFixed(1)}%)`}}}}});
+  }else emptyChart("c4","Elija la columna de uso.");
 
   // 5 Lineal
   if(m.horas>=0&&m.notas>=0){
     const distinct=new Set(state.rows.map(r=>String(r[m.horas]??"").trim()).filter(Boolean));
-    const bin=isNumCol(m.horas)&&distinct.size>7;
+    const bin=distinct.size>7&&state.rows.every(r=>!String(r[m.horas]??"").trim()||midpoint(r[m.horas])!=null);
     const hv=state.rows.map(r=>midpoint(r[m.horas])).filter(x=>x!=null),hmin=Math.floor(Math.min(...hv)),bw=Math.max(1,Math.ceil((Math.max(...hv)-hmin+1)/6));
     const bk=new Map();state.rows.forEach(r=>{let h=String(r[m.horas]??"").trim();let hm=midpoint(h);const nm=midpoint(r[m.notas]);if(hm==null||nm==null)return;
       if(bin){const lo=hmin+Math.floor((hm-hmin)/bw)*bw;h=bw===1?String(lo):`${lo} a ${lo+bw-1}`;hm=lo+(bw-1)/2}
       if(!bk.has(h))bk.set(h,{hm,v:[]});bk.get(h).v.push(nm)});
     const pts=[...bk.entries()].sort((a,b)=>a[1].hm-b[1].hm);
-    if(pts.length){showCanvas("c5");const o=baseOpts();o.scales.y.beginAtZero=false;o.scales.y.title={display:true,text:"Nota promedio",color:css("--muted")};o.scales.x.title={display:true,text:G.ia?"Horas semanales de programación":shortLabel(state.cols[m.horas],50),color:css("--muted")};o.scales.y.title.text=G.ia?"Nota promedio":shortLabel(state.cols[m.notas],40)+" (promedio)";
+    if(pts.length){showCanvas("c5");const o=baseOpts();o.scales.y.beginAtZero=false;o.scales.y.title={display:true,text:G.ia?"Nota promedio":shortLabel(state.cols[m.notas],40)+" (promedio)",color:css("--muted")};o.scales.x.title={display:true,text:G.ia?"Horas semanales de programación":shortLabel(state.cols[m.horas],50),color:css("--muted")};
       o.plugins.tooltip.callbacks={label:c=>`Nota promedio: ${c.raw} (n=${pts[c.dataIndex][1].v.length})`};
       draw("c5",{type:"line",data:{labels:pts.map(p=>p[0]),datasets:[{label:"Nota promedio",data:pts.map(p=>+(p[1].v.reduce((s,x)=>s+x,0)/p[1].v.length).toFixed(1)),borderColor:acc,backgroundColor:acc,pointRadius:5,pointHoverRadius:7,tension:0.25,borderWidth:2.5}]},options:o});
     }else emptyChart("c5","Las columnas elegidas no tienen números reconocibles.");
   }else emptyChart("c5","Elija las columnas de horas y de notas.");
 
-  renderTable(tg,g);
+  renderTable();
 }
 
 /* ---------- Tabla ---------- */
@@ -406,8 +427,8 @@ function renderTable(){
   let h=`<table><thead><tr><th>Variable</th><th class="n">n</th><th class="n">Promedio</th><th class="n">Mediana</th><th>Moda</th><th class="n">Rango</th><th class="n">Desv. est.</th></tr></thead><tbody>`;
   const num=[];
   state.scales.forEach(i=>num.push([shortLabel(state.cols[i],60),state.rows.map(r=>parseFloat(r[i]))]));
-  state.cols.forEach((c,i)=>{if(i!==m.horas&&!state.scales.includes(i)&&isNumCol(i)&&!/^id$/.test(norm(c)))num.push([shortLabel(c,60),state.rows.map(r=>parseFloat(String(r[i]).replace(",",".")))])});
-  if(m.horas>=0)num.push([shortLabel(state.cols[m.horas],50)+(isNumCol(m.horas)?"":" (punto medio)"),state.rows.map(r=>midpoint(r[m.horas]))]);
+  state.cols.forEach((c,i)=>{if(i!==m.horas&&!state.scales.includes(i)&&isNumCol(i)&&!/^id$|^puntos|total de puntos/.test(norm(c)))num.push([shortLabel(c,60),state.rows.map(r=>parseFloat(String(r[i]).replace(",",".")))])});
+  if(m.horas>=0)num.push([shortLabel(state.cols[m.horas],50)+(isNumCol(m.horas)?"":" (valor numérico)"),state.rows.map(r=>midpoint(r[m.horas]))]);
   if(m.notas>=0)num.push([shortLabel(state.cols[m.notas],50)+" (punto medio)",state.rows.map(r=>midpoint(r[m.notas]))]);
   if(num.length)h+=`<tr class="grp"><td colspan="7">Preguntas de escala y valores numéricos</td></tr>`;
   num.forEach(([lab,arr])=>{const s=stats(arr);if(!s)return;
@@ -416,13 +437,13 @@ function renderTable(){
   h+=`</tbody></table>`;
   let h2=`<table style="margin-top:18px"><thead><tr><th>Variable / respuesta</th><th class="n">Frecuencia</th><th class="n">Porcentaje</th></tr></thead><tbody>`;
   const cats=[];const seen=new Set();
-  state.cols.forEach((c,i)=>{if(META.test(norm(c))||isNumCol(i)||state.scales.includes(i)||(i===m.horas&&isNumCol(i)))return;
-    const d=new Set(state.rows.map(r=>String(r[i]??"").trim()).filter(Boolean));if(d.size&&d.size<=12)cats.push([i,false])});
-  if(m.tipos>=0&&m.tipos!==m.principal)cats.unshift([m.tipos,true]);
+  state.cols.forEach((c,i)=>{if(META.test(norm(c))||isNumCol(i)||state.scales.includes(i)||i===m.horas)return;
+    const multi=isMultiCol(i);
+    const d=new Set(state.rows.flatMap(r=>multi?splitMulti(r[i]):[clean(r[i])]).filter(Boolean));const abierta=d.size>6&&d.size>state.rows.length*0.6;if(d.size&&d.size<=12&&!abierta)cats.push([i,multi])});
   cats.forEach(([i,multi])=>{if(i<0||seen.has(i))return;seen.add(i);const {entries,resp}=counts(i,multi);if(!entries.length)return;
-    h2+=`<tr class="grp"><td colspan="3">${esc(shortLabel(state.cols[i],80))}${multi?" · varias respuestas, % sobre "+resp+" estudiantes":""}</td></tr>`;
+    h2+=`<tr class="grp"><td colspan="3">${esc(shortLabel(state.cols[i],80))}${multi?" · varias respuestas, % sobre "+resp+" personas":""}</td></tr>`;
     tableRows.push([shortLabel(state.cols[i],80),"","","","","",""]);
-    entries.forEach(([v,c])=>{h2+=`<tr><td>${esc(v)}</td><td class="n">${c}</td><td class="n">${pct(c,resp).toFixed(1)}%</td></tr>`;tableRows.push(["  "+v,c,pct(c,resp).toFixed(1)+"%","","","",""])})});
+    entries.forEach(([v,c])=>{h2+=`<tr><td>${esc(shortLabel(v,60))}</td><td class="n">${c}</td><td class="n">${pct(c,resp).toFixed(1)}%</td></tr>`;tableRows.push(["  "+v,c,pct(c,resp).toFixed(1)+"%","","","",""])})});
   h2+=`</tbody></table>`;
   $("#table").innerHTML=(num.length?h:"")+h2;
 }
